@@ -1,0 +1,16 @@
+# Fichier de "Blueprint" Render : permet de créer le service en un clic
+# via "New +" > "Blueprint" sur render.com, une fois ce dossier poussé sur GitHub.
+# Vous pouvez aussi ignorer ce fichier et créer le service manuellement
+# depuis le tableau de bord Render (voir DEPLOY.md).
+services:
+  - type: web
+    name: smartschedule-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
