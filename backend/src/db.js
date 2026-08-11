@@ -26,9 +26,17 @@ async function init() {
       name TEXT DEFAULT '',
       profile_type TEXT DEFAULT 'student',
       custom_job TEXT DEFAULT '',
+      reminder_sound TEXT DEFAULT 'chime',
+      custom_sound_data TEXT,
+      custom_sound_name TEXT,
       created_at TIMESTAMPTZ DEFAULT now()
     );
   `);
+
+  // Migration défensive pour une base créée avant l'ajout des sonneries.
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_sound TEXT DEFAULT 'chime';`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS custom_sound_data TEXT;`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS custom_sound_name TEXT;`);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS events (

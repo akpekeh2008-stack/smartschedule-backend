@@ -8,6 +8,8 @@ const { requireAuth, JWT_SECRET } = require('../middleware/auth');
 const router = express.Router();
 
 const VALID_TYPES = ['student', 'teacher', 'employee', 'entrepreneur', 'other'];
+const VALID_SOUNDS = ['none', 'chime', 'bell', 'alert', 'custom'];
+const MAX_CUSTOM_SOUND_LENGTH = 700000; // ~500 Ko de son une fois décodé du base64
 
 // Limite les tentatives de connexion/inscription par adresse IP, pour
 // empêcher un robot d'essayer des milliers de mots de passe d'affilée.
@@ -26,6 +28,9 @@ function publicUser(u) {
     name: u.name,
     profileType: u.profile_type,
     customJob: u.custom_job,
+    reminderSound: u.reminder_sound || 'chime',
+    customSoundData: u.custom_sound_data || null,
+    customSoundName: u.custom_sound_name || null,
   };
 }
 
@@ -97,18 +102,32 @@ router.get('/me', requireAuth, async (req, res, next) => {
   }
 });
 
-// PUT /api/auth/me — mise à jour du profil (nom, type, métier personnalisé)
+// PUT /api/auth/me — mise à jour du profil (nom, type, métier personnalisé, sonnerie)
 router.put('/me', requireAuth, async (req, res, next) => {
   try {
-    const { name, profileType, customJob } = req.body || {};
+    const { name, profileType, customJob, reminderSound, customSoundData, customSoundName } = req.body || {};
 
     if (profileType && !VALID_TYPES.includes(profileType)) {
       return res.status(400).json({ error: 'Type de profil invalide.' });
     }
+    if (reminderSound && !VALID_SOUNDS.includes(reminderSound)) {
+      return res.status(400).json({ error: 'Sonnerie invalide.' });
+    }
+    if (customSoundData && customSoundData.length > MAX_CUSTOM_SOUND_LENGTH) {
+      return res.status(400).json({ error: 'Le fichier son est trop volumineux (500 Ko maximum).' });
+    }
 
     const result = await pool.query(
-      `UPDATE users SET name = $1, profile_type = $2, custom_job = $3 WHERE id = $4 RETURNING *`,
-      [name ?? '', profileType || 'student', customJob ?? '', req.userId]
+      `UPDATE users SET name = $1, profile_type = $2, custom_job = $3, reminder_sound = $4, custom_sound_data = $5, custom_sound_name = $6 WHERE id = $7 RETURNING *`,
+      [
+        name ?? '',
+        profileType || 'student',
+        customJob ?? '',
+        reminderSound || 'chime',
+        customSoundData ?? null,
+        customSoundName ?? null,
+        req.userId,
+      ]
     );
 
     res.json({ user: publicUser(result.rows[0]) });

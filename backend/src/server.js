@@ -22,7 +22,7 @@ const allowedOrigins = (process.env.CORS_ORIGIN || '')
 app.use(cors({
   origin: allowedOrigins.length > 0 ? allowedOrigins : true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'smartschedule-backend' });
